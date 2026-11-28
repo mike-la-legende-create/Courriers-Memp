@@ -2174,19 +2174,26 @@ async function ouvrirBibliothequePleinEcran() {
   document.getElementById("biblio-user-nom").textContent =
     `${currentUser.nom} ${currentUser.prenom} (${currentUser.role.toUpperCase()})`;
 
-      let allCourriers = JSON.parse(localStorage.getItem("tous_courriers")) || [];
-      if (allCourriers.length === 0) {
-        try {
-          const courriersDistants = await chargerTousCourriersSupabase();
-          if (Array.isArray(courriersDistants)) {
-            allCourriers = courriersDistants;
-          }
-        } catch (err) {
-          console.error(err);
-        }
-      } else {
-        chargerTousCourriersSupabase().catch((err) => console.error(err));
-      }
+      let allCourriers = JSON.parse(
+  localStorage.getItem("tous_courriers") || "[]"
+);
+
+if (allCourriers.length === 0) {
+  try {
+    allCourriers = await chargerTousCourriersSupabase();
+  } catch (err) {
+    console.error("Erreur chargement bibliothèque :", err);
+    allCourriers = [];
+  }
+} else {
+  // On affiche immédiatement les données locales.
+  // La synchronisation distante ne bloque pas l'ouverture.
+  chargerTousCourriersSupabase()
+    .then((courriers) => {
+      sauvegarderCacheCourriersSecurise(courriers);
+    })
+    .catch(console.error);
+}
 
 
   let mesCourriersBibliotheque = allCourriers
