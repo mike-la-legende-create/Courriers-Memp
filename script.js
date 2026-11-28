@@ -1927,45 +1927,54 @@ async function ouvrirBoiteCourriersPleinEcran() {
   document.getElementById("boite-user-nom").textContent =
     `${currentUser.nom} ${currentUser.prenom} (${currentUser.role.toUpperCase()})`;
   let allInscriptions = [];
-  if (currentUser.role !== "collab") {
-    try {
-      const resIns = await fetch(
-        `${SUPABASE_URL}/rest/v1/inscriptions_roles?statut=eq.en_attente&select=*`,
-        {
-          headers: {
-            apikey: SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-          },
-        },
-      );
-      if (resIns.ok) {
-        allInscriptions = await resIns.json();
-      }
-    } catch (err) {
-      console.error(err);
-    }
-  }
-      let allCourriers = JSON.parse(localStorage.getItem("tous_courriers")) || [];
-      if (allCourriers.length === 0) {
-        try {
-          const courriersDistants = await chargerTousCourriersSupabase();
-          if (Array.isArray(courriersDistants)) {
-            allCourriers = courriersDistants;
-          }
-        } catch (err) {
-          console.error(err);
-        }
-      } else {
-        chargerTousCourriersSupabase()
-          .then((courriersDistants) => {
-            if (Array.isArray(courriersDistants)) {
-              localStorage.setItem("tous_courriers", JSON.stringify(courriersDistants.slice(-50)));
-            }
-          })
-          .catch((err) => console.error(err));
-      }
+let allCourriers = [];
 
-  let mesInscriptions = allInscriptions
+const cacheLocal = JSON.parse(
+  localStorage.getItem("tous_courriers") || "[]"
+);
+
+const taches = [];
+
+if (currentUser.role !== "collab") {
+  taches.push(
+    fetch(
+      `${SUPABASE_URL}/rest/v1/inscriptions_roles?statut=eq.en_attente&select=*`,
+      {
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        },
+      }
+    )
+      .then(async (res) => {
+        if (res.ok) allInscriptions = await res.json();
+      })
+      .catch(console.error)
+  );
+}
+
+if (cacheLocal.length > 0) {
+  // Affichage immédiat depuis le cache
+  allCourriers = cacheLocal;
+
+  // Actualisation distante sans bloquer l'affichage
+  chargerTousCourriersSupabase()
+    .then((courriers) => {
+      allCourriers = courriers;
+    })
+    .catch(console.error);
+
+} else {
+  taches.push(
+    chargerTousCourriersSupabase()
+      .then((courriers) => {
+        allCourriers = courriers;
+      })
+      .catch(console.error)
+  );
+}
+
+await Promise.all(taches);
     .filter((item) => {
       if (item.statut !== "en_attente") return false;
       if (currentUser.role === "ministere") return item.role === "ddemp";
