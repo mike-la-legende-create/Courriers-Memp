@@ -1082,26 +1082,28 @@ async function envoyerToutDossier() {
 
 function sauvegarderCacheCourriersSecurise(listeCourriers) {
   const source = Array.isArray(listeCourriers) ? listeCourriers : [];
+
   const limites = [50, 25, 10, 5];
 
   for (const limite of limites) {
     const portion = source.slice(-limite).map((item) => {
       const copie = { ...item };
+
       if (limite <= 10 && copie.details && copie.details.length > 1500) {
         copie.details = copie.details.slice(0, 1500) + "...";
       }
+
       return copie;
     });
 
     try {
-      sauvegarderCacheCourriersSecurise(allCourriers);
+      localStorage.setItem("tous_courriers", JSON.stringify(portion));
       return true;
-    } catch (err) {}
+    } catch (err) {
+      console.warn("Échec de sauvegarde du cache :", err);
+    }
   }
 
-  try {
-    localStorage.removeItem("tous_courriers");
-  } catch (e) {}
   return false;
 }
 
