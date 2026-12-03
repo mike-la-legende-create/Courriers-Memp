@@ -1975,6 +1975,9 @@ if (cacheLocal.length > 0) {
 }
 
 await Promise.all(taches);
+
+// Filtrer les demandes d'inscription destinées au profil connecté
+const mesInscriptions = allInscriptions
     .filter((item) => {
       if (item.statut !== "en_attente") return false;
       if (currentUser.role === "ministere") return item.role === "ddemp";
